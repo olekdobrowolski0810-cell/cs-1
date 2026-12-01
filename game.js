@@ -10,7 +10,6 @@ const keys = {};
 
 initMap();
 
-// Model broni gracza w widoku FPP
 function createViewModel() {
     gunMesh = new THREE.Group();
     const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.65), new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.7 }));
@@ -23,7 +22,6 @@ function createViewModel() {
 }
 createViewModel();
 
-// Sterowanie myszką (Pointer Lock)
 document.addEventListener('mousemove', e => {
     if (document.pointerLockElement === renderer.domElement && isPlaying && !shopOpen) {
         player.yaw -= e.movementX * 0.0022;
@@ -89,11 +87,10 @@ function shoot() {
     if (fireTimer > 0 || curWep.clip <= 0) return;
     curWep.clip--;
     fireTimer = curWep.rate;
-    gunMesh.position.z = 0.08; // Odrzut broni
+    gunMesh.position.z = 0.08;
     muzzleFlash.intensity = 4;
     updateHUD();
 
-    // Raycast ze środka celownika
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(0, 0), camera);
 
@@ -142,7 +139,6 @@ function animate() {
     if (isPlaying && !shopOpen) {
         if (mouseDown && curWep.auto) shoot();
 
-        // Ruch gracza WSAD + Skok
         const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
         let move = new THREE.Vector3();
@@ -166,13 +162,11 @@ function animate() {
         camera.rotation.y = player.yaw;
         camera.rotation.x = player.pitch;
 
-        // AI Botów
         const pPos = new THREE.Vector3(player.x, 1.2, player.z);
         bots.forEach(b => {
             b.group.lookAt(player.x, 0, player.z);
             const dist = b.group.position.distanceTo(pPos);
 
-            // Ruch taktyczny (uniki na boki i zbliżanie się)
             b.strafeTimer--;
             if (b.strafeTimer <= 0) { b.strafeDir *= -1; b.strafeTimer = 50 + Math.random() * 50; }
             const dir = new THREE.Vector3().subVectors(pPos, b.group.position).normalize();
@@ -182,14 +176,13 @@ function animate() {
             if (!checkCollision(b.group.position.x + step.x, b.group.position.z)) b.group.position.x += step.x;
             if (!checkCollision(b.group.position.x, b.group.position.z + step.z)) b.group.position.z += step.z;
 
-            // Strzelanie bota do gracza (sprawdza czy ściana nie zasłania)
             b.shootCooldown--;
             if (b.shootCooldown <= 0 && dist < 45) {
                 b.shootCooldown = 70 + Math.random() * 50;
                 const ray = new THREE.Raycaster(b.head.getWorldPosition(new THREE.Vector3()), dir);
                 const wallHits = ray.intersectObjects(obstacles.map(o => o.mesh));
                 if (wallHits.length === 0 || wallHits[0].distance > dist) {
-                    if (Math.random() < 0.45) { // Celność bota
+                    if (Math.random() < 0.45) {
                         let dmg = 12;
                         if (player.armor > 0) { player.armor = Math.max(0, player.armor - 8); dmg = 5; }
                         player.hp -= dmg;
