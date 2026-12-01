@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D v6</title>
+    <title>Counter-Strike 3D v7</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -40,20 +40,29 @@
     <div id="shop" class="modal hidden">
         <h1>SKLEP [B]</h1>
         <p>Twoja gotówka: $<span id="shop-money">800</span></p>
-        <button id="buy-ak">AK-47 (Obrażenia 50, Auto) - $2700</button>
-        <button id="buy-awp">AWP Snajperka (1 strzał) - $4750</button>
-        <button id="buy-armor">Kamizelka (+100) - $650</button>
-        <button id="buy-hp">Apteczka (100 HP) - $400</button>
-        <button id="close-shop" style="background:#34495e">ZAMKNIJ [B]</button>
+        <button onclick="buy('ak47')">AK-47 (Obrażenia 50, Auto) - $2700</button>
+        <button onclick="buy('awp')">AWP Snajperka (1 strzał) - $4750</button>
+        <button onclick="buy('armor')">Kamizelka (+100) - $650</button>
+        <button onclick="buy('hp')">Apteczka (100 HP) - $400</button>
+        <button style="background:#34495e" onclick="toggleShop()">ZAMKNIJ [B]</button>
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D (WERSJA 6.0)</h1>
-        <p><b>WASD</b>: Chodzenie | <b>Myszka</b> (lub Strzałki Lewo/Prawo): Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
-        <button id="btn-start">GRAJ TERAZ</button>
+        <h1>COUNTER-STRIKE 3D (WERSJA 7.0)</h1>
+        <p id="status-info" style="color:#aaa; margin-bottom:15px;">Ładowanie silnika...</p>
+        <p><b>WASD</b>: Chodzenie | <b>Strzałki Lewo/Prawo lub Myszka</b>: Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
+        <button onclick="document.getElementById('start').style.display='none'; if(window.startGame) window.startGame(); else alert('Błąd ładowania skryptu!');">GRAJ TERAZ</button>
     </div>
 
 <script>
+window.onerror = function(msg, url, line) {
+    const info = document.getElementById('status-info');
+    if (info) {
+        info.style.color = '#ff4444';
+        info.innerText = 'BŁĄD KODU (linia ' + line + '): ' + msg;
+    }
+};
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = canvas.width = window.innerWidth;
@@ -103,21 +112,15 @@ function lockMouse() {
     try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
 }
 
-document.getElementById('btn-start').addEventListener('click', () => {
-    document.getElementById('start').classList.add('hidden');
+window.startGame = function() {
+    document.getElementById('start').style.display = 'none';
     player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
     wep = { ...weapons.glock };
     nextRound();
     playing = true;
     showMsg('Kliknij ekran, aby celować myszką (lub użyj strzałek Lewo/Prawo)');
     lockMouse();
-});
-
-document.getElementById('buy-ak').addEventListener('click', () => buy('ak47'));
-document.getElementById('buy-awp').addEventListener('click', () => buy('awp'));
-document.getElementById('buy-armor').addEventListener('click', () => buy('armor'));
-document.getElementById('buy-hp').addEventListener('click', () => buy('hp'));
-document.getElementById('close-shop').addEventListener('click', toggleShop);
+};
 
 window.addEventListener('keydown', e => {
     keys.add(e.code);
@@ -155,7 +158,7 @@ function nextRound() {
     updateHUD();
 }
 
-function toggleShop() {
+window.toggleShop = function() {
     shopOpen = !shopOpen;
     const el = document.getElementById('shop');
     if (shopOpen) {
@@ -166,16 +169,16 @@ function toggleShop() {
         el.classList.add('hidden');
         lockMouse();
     }
-}
+};
 
-function buy(item) {
+window.buy = function(item) {
     if (item === 'ak47' && player.money >= 2700) { player.money -= 2700; wep = { ...weapons.ak47 }; }
     else if (item === 'awp' && player.money >= 4750) { player.money -= 4750; wep = { ...weapons.awp }; }
     else if (item === 'armor' && player.money >= 650) { player.money -= 650; player.armor = 100; }
     else if (item === 'hp' && player.money >= 400) { player.money -= 400; player.hp = 100; }
     document.getElementById('shop-money').innerText = player.money;
     updateHUD();
-}
+};
 
 function shoot() {
     if (fireCd > 0 || wep.clip <= 0) return;
@@ -228,10 +231,10 @@ function updateHUD() {
 }
 
 function castRay(angle) {
-    const sin = Math.sin(angle), cos = Math.cos(angle);
-    let dist = 0, hitType = 0, shade = 1;
-    while (dist < 22) {
-        dist += 0.04;
+const sin = Math.sin(angle), cos = Math.cos(angle);
+let dist = 0, hitType = 0, shade = 1;
+while (dist < 22) {
+dist += 0.04;
 const rx = player.x + cos * dist;
 const ry = player.y + sin * dist;
 const cell = getCell(rx, ry);
@@ -281,7 +284,7 @@ updateHUD();
 if (player.hp <= 0) {
 playing = false;
 try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
-document.getElementById('start').classList.remove('hidden');
+document.getElementById('start').style.display = 'flex';
 document.querySelector('#start h1').innerText = 'ZOSTAŁEŚ ZLIKWIDOWANY';
 }
 }
@@ -352,6 +355,8 @@ ctx.fillStyle = 'rgba(255, 0, 0, 0.35)';
 ctx.fillRect(0, 0, W, H);
 }
 }
+document.getElementById('status-info').style.color = '#2ecc71';
+document.getElementById('status-info').innerText = 'Silnik gotowy! Kliknij przycisk poniżej.';
 function loop() {
 update(); draw();
 requestAnimationFrame(loop);
