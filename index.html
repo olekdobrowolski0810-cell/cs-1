@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D v10</title>
+    <title>Counter-Strike 3D v11</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -48,49 +48,22 @@
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D (WERSJA 10.0)</h1>
-        <p id="status-info" style="color:#ff5555; font-weight:bold; margin-bottom:15px;">Oczekiwanie na skrypt...</p>
+        <h1>COUNTER-STRIKE 3D (WERSJA 11.0)</h1>
+        <p id="status-info" style="color:#ff5555; font-weight:bold; margin-bottom:15px;">Ladowanie...</p>
         <p><b>WASD</b>: Chodzenie | <b>Strzalki Lewo/Prawo lub Myszka</b>: Obrot | <b>LPM / Spacja</b>: Strzal | <b>R</b>: Przeladuj | <b>B</b>: Sklep</p>
-        <button onclick="startGame()">GRAJ TERAZ</button>
+        <button id="play-btn" onclick="startGame()">GRAJ TERAZ</button>
     </div>
-
-<script>
-window.onerror = function(msg, url, line) {
-    var el = document.getElementById('status-info');
-    if (el) el.innerText = 'BLAD W LINII ' + line + ': ' + msg;
-};
-</script>
 
 <script>
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var W = canvas.width = window.innerWidth;
 var H = canvas.height = window.innerHeight;
-window.addEventListener('resize', function() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-});
 
-var MAP_DATA =
-    "1111111111111111" +
-    "1..............1" +
-    "1..22......22..1" +
-    "1..22......22..1" +
-    "1......11......1" +
-    "1......11......1" +
-    "1..11......11..1" +
-    "1..11..22..11..1" +
-    "1......22......1" +
-    "1..............1" +
-    "1..22......22..1" +
-    "1..22..11..22..1" +
-    "1......11......1" +
-    "1..............1" +
-    "1..............1" +
-    "1111111111111111";
+var MAP_DATA = "11111111111111111..............11..22......22..11..22......22..11......11......11......11......11..11......11..11..11..22..11..11......22......11..............11..22......22..11..22..11..22..11......11......11..............11..............1111111111111111";
 
-function isLess(a, b) { return Math.min(a, b) === a && a !== b; }
-function isMore(a, b) { return Math.max(a, b) === a && a !== b; }
+function isLess(a, b) { return Math.min(a, b) === a && !(a === b); }
+function isMore(a, b) { return Math.max(a, b) === a && !(a === b); }
 
 function getCell(x, y) {
     var mx = Math.floor(x);
@@ -102,8 +75,9 @@ function getCell(x, y) {
     return 0;
 }
 
-var playing = false, shopOpen = false;
-var player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
+var playing = false;
+var shopOpen = false;
+var player = { x: 8, y: 13.5, dir: -1.57, hp: 100, armor: 0, money: 800, round: 1 };
 var weapons = {
     glock: { name: 'GLOCK-18', dmg: 35, clip: 20, max: 20, rate: 14, auto: false, color: '#333333' },
     ak47:  { name: 'AK-47',    dmg: 50, clip: 30, max: 30, rate: 7,  auto: true,  color: '#8b4513' },
@@ -120,13 +94,18 @@ function lockMouse() {
 
 function startGame() {
     document.getElementById('start').style.display = 'none';
-    player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
+    player = { x: 8, y: 13.5, dir: -1.57, hp: 100, armor: 0, money: 800, round: 1 };
     wep = Object.assign({}, weapons.glock);
     nextRound();
     playing = true;
     showMsg('Kliknij ekran, aby celowac myszka (lub uzyj strzalek Lewo/Prawo)');
     lockMouse();
 }
+
+window.addEventListener('resize', function() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+});
 
 window.addEventListener('keydown', function(e) {
     keys.add(e.code);
@@ -138,7 +117,7 @@ window.addEventListener('keyup', function(e) { keys.delete(e.code); });
 
 canvas.addEventListener('mousedown', function() {
     if (!playing || shopOpen) return;
-    if (document.pointerLockElement !== canvas) lockMouse();
+    if (!(document.pointerLockElement === canvas)) lockMouse();
     mouseDown = true;
     shoot();
 });
@@ -151,7 +130,7 @@ document.addEventListener('mousemove', function(e) {
 });
 
 function nextRound() {
-    player.x = 8; player.y = 13.5; player.dir = -Math.PI / 2;
+    player.x = 8; player.y = 13.5; player.dir = -1.57;
     wep.clip = wep.max;
     bots.clear();
     var count = 3 + player.round;
@@ -201,8 +180,8 @@ function shoot() {
         var dist = Math.hypot(dx, dy);
         if (isLess(dist, wallDist)) {
             var angleToBot = Math.atan2(dy, dx) - player.dir;
-            while (isMore(angleToBot, Math.PI)) angleToBot -= Math.PI * 2;
-            while (isLess(angleToBot, -Math.PI)) angleToBot += Math.PI * 2;
+            while (isMore(angleToBot, 3.14159)) angleToBot -= 6.28318;
+            while (isLess(angleToBot, -3.14159)) angleToBot += 6.28318;
             if (isLess(Math.abs(angleToBot), 0.35 / dist)) {
                 b.hp -= wep.dmg; b.hitTimer = 6;
                 if (!isMore(b.hp, 0)) {
@@ -232,17 +211,18 @@ function updateHUD() {
     document.getElementById('enemies').innerText = bots.size;
     document.getElementById('money').innerText = player.money;
     document.getElementById('hp').innerText = Math.max(0, player.hp);
-document.getElementById('armor').innerText = player.armor;
-document.getElementById('wep').innerText = wep.name;
-document.getElementById('ammo').innerText = wep.clip + '/' + wep.max;
+    document.getElementById('armor').innerText = player.armor;
+    document.getElementById('wep').innerText = wep.name;
+    document.getElementById('ammo').innerText = wep.clip + '/' + wep.max;
 }
+
 function castRay(angle) {
-var sin = Math.sin(angle), cos = Math.cos(angle);
-var dist = 0, hitType = 0, shade = 1;
-while (isLess(dist, 22)) {
-dist += 0.04;
-var rx = player.x + cos * dist;
-var ry = player.y + sin * dist;
+    var sin = Math.sin(angle), cos = Math.cos(angle);
+    var dist = 0, hitType = 0, shade = 1;
+    while (isLess(dist, 22)) {
+        dist += 0.04;
+        var rx = player.x + cos * dist;
+        var ry = player.y + sin * dist;
 var cell = getCell(rx, ry);
 if (isMore(cell, 0)) {
 hitType = cell;
@@ -282,7 +262,7 @@ if (getCell(nx, ny) === 0) { b.x = nx; b.y = ny; }
 b.cd--;
 if (!isMore(b.cd, 0) && isLess(dist, 14)) {
 b.cd = 80 + Math.random() * 50;
-if (!isLess(castRay(angle + Math.PI).dist, dist - 0.5) && isLess(Math.random(), 0.45)) {
+if (!isLess(castRay(angle + 3.14159).dist, dist - 0.5) && isLess(Math.random(), 0.45)) {
 var dmg = 14;
 if (isMore(player.armor, 0)) { player.armor = Math.max(0, player.armor - 10); dmg = 6; }
 player.hp -= dmg; hitFlash = 8;
@@ -304,7 +284,7 @@ ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H / 2);
 var floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
 floorGrad.addColorStop(0, '#8c7355'); floorGrad.addColorStop(1, '#c2a378');
 ctx.fillStyle = floorGrad; ctx.fillRect(0, H / 2, W, H / 2);
-var FOV = Math.PI / 3;
+var FOV = 1.047;
 var rays = 240;
 var stripW = W / rays;
 var zBuffer = new Map();
@@ -327,8 +307,8 @@ sortedBots.forEach(function(b) {
 var dx = b.x - player.x, dy = b.y - player.y;
 var dist = Math.hypot(dx, dy);
 var angle = Math.atan2(dy, dx) - player.dir;
-while (isMore(angle, Math.PI)) angle -= Math.PI * 2;
-while (isLess(angle, -Math.PI)) angle += Math.PI * 2;
+while (isMore(angle, 3.14159)) angle -= 6.28318;
+while (isLess(angle, -3.14159)) angle += 6.28318;
 if (isLess(Math.abs(angle), FOV / 1.5)) {
 var screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
 var spriteH = H / dist;
@@ -340,7 +320,7 @@ ctx.fillStyle = isMore(b.hitTimer, 0) ? '#ff3333' : '#2c3e50';
 ctx.fillRect(screenX - spriteW / 2, top + spriteH * 0.25, spriteW, spriteH * 0.65);
 ctx.fillStyle = isMore(b.hitTimer, 0) ? '#ff3333' : '#e0ac69';
 ctx.beginPath();
-ctx.arc(screenX, top + spriteH * 0.16, spriteW * 0.28, 0, Math.PI * 2);
+ctx.arc(screenX, top + spriteH * 0.16, spriteW * 0.28, 0, 6.28318);
 ctx.fill();
 ctx.fillStyle = '#000'; ctx.fillRect(screenX - 25, top - 12, 50, 6);
 ctx.fillStyle = '#e74c3c'; ctx.fillRect(screenX - 25, top - 12, 50 * (b.hp / 100), 6);
@@ -351,7 +331,7 @@ var gx = W * 0.65 + recoil * 0.5;
 var gy = H * 0.68 + recoil;
 if (isMore(flash, 0)) {
 ctx.fillStyle = 'rgba(255, 200, 0, 0.85)';
-ctx.beginPath(); ctx.arc(gx - 10, gy - 10, 45, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(gx - 10, gy - 10, 45, 0, 6.28318); ctx.fill();
 }
 ctx.fillStyle = wep.color;
 ctx.beginPath();
@@ -364,7 +344,7 @@ ctx.fillRect(0, 0, W, H);
 }
 }
 document.getElementById('status-info').style.color = '#2ecc71';
-document.getElementById('status-info').innerText = 'SILNIK GOTOWY (10.0)! Kliknij GRAJ TERAZ.';
+document.getElementById('status-info').innerText = 'SILNIK GOTOWY (11.0)! Kliknij GRAJ TERAZ.';
 function loop() {
 update(); draw();
 requestAnimationFrame(loop);
