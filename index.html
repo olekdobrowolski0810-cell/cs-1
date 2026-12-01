@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D v5</title>
+    <title>Counter-Strike 3D v6</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -48,7 +48,7 @@
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D (WERSJA 5.0)</h1>
+        <h1>COUNTER-STRIKE 3D (WERSJA 6.0)</h1>
         <p><b>WASD</b>: Chodzenie | <b>Myszka</b> (lub Strzałki Lewo/Prawo): Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
         <button id="btn-start">GRAJ TERAZ</button>
     </div>
@@ -60,7 +60,6 @@ let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
 window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
 
-// Mapa 16x16 jako pojedynczy ciąg 256 znaków (zero nawiasów kwadratowych!)
 const MAP_DATA = 
     "1111111111111111" +
     "1..............1" +
@@ -130,7 +129,7 @@ window.addEventListener('keyup', e => keys.delete(e.code));
 
 canvas.addEventListener('mousedown', () => {
     if (!playing || shopOpen) return;
-    if (document.pointerLockElement !== canvas) lockMouse();
+    if (document.pointerLockElement === canvas) {} else { lockMouse(); }
     mouseDown = true;
     shoot();
 });
@@ -148,12 +147,10 @@ function nextRound() {
     bots.clear();
     const count = 3 + player.round;
     for (let i = 0; i < count; i++) {
-        let bx, by;
-        do {
-            bx = 1.5 + Math.random() * 13;
-            by = 1.5 + Math.random() * 6;
-        } while (getCell(bx, by) !== 0);
-        bots.add({ x: bx, y: by, hp: 100, cd: 60 + Math.random() * 60, hitTimer: 0 });
+        let bx = 2.5 + ((i * 3.1) % 11);
+        let by = 2.0 + ((i * 1.7) % 4.5);
+        if (getCell(bx, by) > 0) { bx = 8; by = 2.5; }
+        bots.add({ x: bx, y: by, hp: 100, cd: 60 + i * 15, hitTimer: 0 });
     }
     updateHUD();
 }
@@ -230,11 +227,11 @@ function updateHUD() {
     document.getElementById('ammo').innerText = wep.clip + '/' + wep.max;
 }
 
-function castRay(angle) 
-const sin = Math.sin(angle), cos = Math.cos(angle);
-let dist = 0, hitType = 0, shade = 1;
-while (dist < 22) {
-dist += 0.04;
+function castRay(angle) {
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    let dist = 0, hitType = 0, shade = 1;
+    while (dist < 22) {
+        dist += 0.04;
 const rx = player.x + cos * dist;
 const ry = player.y + sin * dist;
 const cell = getCell(rx, ry);
@@ -360,4 +357,3 @@ update(); draw();
 requestAnimationFrame(loop);
 }
 loop();
-
