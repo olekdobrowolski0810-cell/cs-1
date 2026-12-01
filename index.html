@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D v8</title>
+    <title>Counter-Strike 3D v9</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -48,7 +48,7 @@
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D (WERSJA 8.0)</h1>
+        <h1>COUNTER-STRIKE 3D (WERSJA 9.0)</h1>
         <p id="status-info" style="color:#aaa; margin-bottom:15px;">Sprawdzanie silnika...</p>
         <p><b>WASD</b>: Chodzenie | <b>Strzałki Lewo/Prawo lub Myszka</b>: Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
         <button onclick="startGame()">GRAJ TERAZ</button>
@@ -102,7 +102,8 @@ const weapons = {
     ak47:  { name: 'AK-47',    dmg: 50, clip: 30, max: 30, rate: 7,  auto: true,  color: '#8b4513' },
     awp:   { name: 'AWP',      dmg: 150, clip: 5, max: 5,  rate: 40, auto: false, color: '#2e5e2e' }
 };
-let wep = { ...weapons.glock }, fireCd = 0, recoil = 0, flash = 0, hitFlash = 0, mouseDown = false;
+let wep = Object.assign({}, weapons.glock);
+let fireCd = 0, recoil = 0, flash = 0, hitFlash = 0, mouseDown = false;
 let bots = new Set();
 const keys = new Set();
 
@@ -113,7 +114,7 @@ function lockMouse() {
 function startGame() {
     document.getElementById('start').style.display = 'none';
     player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
-    wep = { ...weapons.glock };
+    wep = Object.assign({}, weapons.glock);
     nextRound();
     playing = true;
     showMsg('Kliknij ekran, aby obracać kamerą myszką (lub użyj strzałek Lewo/Prawo)');
@@ -170,8 +171,8 @@ function toggleShop() {
 }
 
 function buy(item) {
-    if (item === 'ak47' && !isLess(player.money, 2700)) { player.money -= 2700; wep = { ...weapons.ak47 }; }
-    else if (item === 'awp' && !isLess(player.money, 4750)) { player.money -= 4750; wep = { ...weapons.awp }; }
+    if (item === 'ak47' && !isLess(player.money, 2700)) { player.money -= 2700; wep = Object.assign({}, weapons.ak47); }
+    else if (item === 'awp' && !isLess(player.money, 4750)) { player.money -= 4750; wep = Object.assign({}, weapons.awp); }
     else if (item === 'armor' && !isLess(player.money, 650)) { player.money -= 650; player.armor = 100; }
     else if (item === 'hp' && !isLess(player.money, 400)) { player.money -= 400; player.hp = 100; }
     document.getElementById('shop-money').innerText = player.money;
@@ -231,7 +232,7 @@ function updateHUD() {
 }
 
 function castRay(angle) {
-    const sin = Math.sin(angle), cos = Math.cos(angle);
+const sin = Math.sin(angle), cos = Math.cos(angle);
 let dist = 0, hitType = 0, shade = 1;
 while (isLess(dist, 22)) {
 dist += 0.04;
@@ -364,5 +365,3 @@ update(); draw();
 requestAnimationFrame(loop);
 }
 loop();
-
-
