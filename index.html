@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini CS 3D - Taktyczny FPS</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cloudflare.com"></script>
+</head>
+<body>
+    <div id="crosshair"></div>
+    <div id="damage-flash"></div>
+
+    <div id="hud">
+        <div class="hud-top">
+            <div class="box">RUNDA: <span id="round-val">1</span> | WROGOWIE: <span id="enemies-val">5</span></div>
+            <div class="box money">$ <span id="money-val">800</span></div>
+        </div>
+        <div id="kill-feed"></div>
+        <div class="hud-bottom">
+            <div class="box">❤️ HP: <span id="hp-val">100</span> &nbsp;|&nbsp; 🛡️ KEVLAR: <span id="armor-val">0</span></div>
+            <div class="box">🔫 <span id="weapon-name">GLOCK-18</span> &nbsp;|&nbsp; AMUNICJA: <span id="ammo-val">20 / 20</span> [R]</div>
+        </div>
+    </div>
+
+    <div id="shop-menu" class="modal hidden">
+        <h2>SKLEP TAKTYCZNY [B]</h2>
+        <p>Twoje środki: $<span id="shop-money">800</span></p>
+        <button onclick="buyItem('ak47')">AK-47 (Obrażenia: 45, Szybkostrzelny) - $2700</button>
+        <button onclick="buyItem('awp')">AWP Snajperka (1 strzał = zabójstwo) - $4750</button>
+        <button onclick="buyItem('armor')">Kamizelka Kuloodporna (+100 Pancerza) - $650</button>
+        <button onclick="buyItem('medkit')">Apteczka (Pełne HP) - $400</button>
+        <button class="close-btn" onclick="toggleShop()">ZAMKNIJ SKLEP [B]</button>
+    </div>
+
+    <div id="start-screen" class="modal">
+        <h1>COUNTER-WEB 3D</h1>
+        <p><b>WASD</b>: Ruch | <b>Spacja</b>: Skok | <b>Myszka</b>: Celowanie | <b>LPM</b>: Strzał | <b>R</b>: Przeładowanie | <b>B</b>: Sklep</p>
+        <button id="play-btn" onclick="startGame()">DOŁĄCZ DO GRY</button>
+    </div>
+
+    <script src="map.js"></script>
+    <script src="bots.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
