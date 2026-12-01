@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D</title>
+    <title>Counter-Strike 3D v5</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -14,9 +14,9 @@
         .row { display: flex; justify-content: space-between; }
         .box { background: rgba(0, 0, 0, 0.75); border: 1px solid #666; padding: 10px 18px; border-radius: 5px; font-weight: bold; font-size: 16px; }
         .money { color: #2ecc71; font-size: 20px; }
-        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; }
-        h1 { color: #f39c12; font-size: 38px; margin-bottom: 10px; }
-        button { background: #d35400; color: #fff; border: none; padding: 14px 28px; margin: 6px; font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; pointer-events: auto; }
+        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; text-align: center; }
+        h1 { color: #f39c12; font-size: 36px; margin-bottom: 10px; }
+        button { background: #d35400; color: #fff; border: none; padding: 15px 30px; margin: 6px; font-size: 17px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; }
         button:hover { background: #e67e22; }
         .hidden { display: none !important; }
     </style>
@@ -40,7 +40,7 @@
     <div id="shop" class="modal hidden">
         <h1>SKLEP [B]</h1>
         <p>Twoja gotówka: $<span id="shop-money">800</span></p>
-        <button id="buy-ak">AK-47 (Obrażenia 48, Auto) - $2700</button>
+        <button id="buy-ak">AK-47 (Obrażenia 50, Auto) - $2700</button>
         <button id="buy-awp">AWP Snajperka (1 strzał) - $4750</button>
         <button id="buy-armor">Kamizelka (+100) - $650</button>
         <button id="buy-hp">Apteczka (100 HP) - $400</button>
@@ -48,7 +48,7 @@
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D</h1>
+        <h1>COUNTER-STRIKE 3D (WERSJA 5.0)</h1>
         <p><b>WASD</b>: Chodzenie | <b>Myszka</b> (lub Strzałki Lewo/Prawo): Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
         <button id="btn-start">GRAJ TERAZ</button>
     </div>
@@ -60,30 +60,30 @@ let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
 window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
 
-const MAP_STR = [
-    "1111111111111111",
-    "1..............1",
-    "1..22......22..1",
-    "1..22......22..1",
-    "1......11......1",
-    "1......11......1",
-    "1..11......11..1",
-    "1..11..22..11..1",
-    "1......22......1",
-    "1..............1",
-    "1..22......22..1",
-    "1..22..11..22..1",
-    "1......11......1",
-    "1..............1",
-    "1..............1",
-    "1111111111111111"
-];
+// Mapa 16x16 jako pojedynczy ciąg 256 znaków (zero nawiasów kwadratowych!)
+const MAP_DATA = 
+    "1111111111111111" +
+    "1..............1" +
+    "1..22......22..1" +
+    "1..22......22..1" +
+    "1......11......1" +
+    "1......11......1" +
+    "1..11......11..1" +
+    "1..11..22..11..1" +
+    "1......22......1" +
+    "1..............1" +
+    "1..22......22..1" +
+    "1..22..11..22..1" +
+    "1......11......1" +
+    "1..............1" +
+    "1..............1" +
+    "1111111111111111";
 
 function getCell(x, y) {
-    let mx = Math.floor(x);
-    let my = Math.floor(y);
+    const mx = Math.floor(x);
+    const my = Math.floor(y);
     if (my < 0 || my >= 16 || mx < 0 || mx >= 16) return 1;
-    let ch = MAP_STR[my][mx];
+    const ch = MAP_DATA.charAt(my * 16 + mx);
     if (ch === '1') return 1;
     if (ch === '2') return 2;
     return 0;
@@ -97,13 +97,11 @@ const weapons = {
     awp:   { name: 'AWP',      dmg: 150, clip: 5, max: 5,  rate: 40, auto: false, color: '#2e5e2e' }
 };
 let wep = { ...weapons.glock }, fireCd = 0, recoil = 0, flash = 0, hitFlash = 0, mouseDown = false;
-let bots = [];
-const keys = {};
+let bots = new Set();
+const keys = new Set();
 
 function lockMouse() {
-    try {
-        if (canvas.requestPointerLock) canvas.requestPointerLock();
-    } catch (e) {}
+    try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
 }
 
 document.getElementById('btn-start').addEventListener('click', () => {
@@ -112,7 +110,7 @@ document.getElementById('btn-start').addEventListener('click', () => {
     wep = { ...weapons.glock };
     nextRound();
     playing = true;
-    showMsg('Kliknij na ekran, aby obracać kamerą myszką (lub użyj strzałek Lewo/Prawo)');
+    showMsg('Kliknij ekran, aby celować myszką (lub użyj strzałek Lewo/Prawo)');
     lockMouse();
 });
 
@@ -123,12 +121,12 @@ document.getElementById('buy-hp').addEventListener('click', () => buy('hp'));
 document.getElementById('close-shop').addEventListener('click', toggleShop);
 
 window.addEventListener('keydown', e => {
-    keys[e.code] = true;
+    keys.add(e.code);
     if (e.code === 'Space' && playing && !shopOpen) shoot();
     if (e.code === 'KeyR' && playing) { wep.clip = wep.max; updateHUD(); }
     if (e.code === 'KeyB' && playing) toggleShop();
 });
-window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('keyup', e => keys.delete(e.code));
 
 canvas.addEventListener('mousedown', () => {
     if (!playing || shopOpen) return;
@@ -147,15 +145,15 @@ document.addEventListener('mousemove', e => {
 function nextRound() {
     player.x = 8; player.y = 13.5; player.dir = -Math.PI / 2;
     wep.clip = wep.max;
-    bots = [];
-    let count = 3 + player.round;
+    bots.clear();
+    const count = 3 + player.round;
     for (let i = 0; i < count; i++) {
         let bx, by;
         do {
             bx = 1.5 + Math.random() * 13;
             by = 1.5 + Math.random() * 6;
         } while (getCell(bx, by) !== 0);
-        bots.push({ x: bx, y: by, hp: 100, cd: 60 + Math.random() * 60, hitTimer: 0 });
+        bots.add({ x: bx, y: by, hp: 100, cd: 60 + Math.random() * 60, hitTimer: 0 });
     }
     updateHUD();
 }
@@ -188,11 +186,11 @@ function shoot() {
     updateHUD();
 
     const wallDist = castRay(player.dir).dist;
-    bots.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
-    for (let i = 0; i < bots.length; i++) {
-        let b = bots[i];
-        let dx = b.x - player.x, dy = b.y - player.y;
-        let dist = Math.hypot(dx, dy);
+    const sorted = Array.from(bots).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
+    
+    for (const b of sorted) {
+        const dx = b.x - player.x, dy = b.y - player.y;
+        const dist = Math.hypot(dx, dy);
         if (dist < wallDist) {
             let angleToBot = Math.atan2(dy, dx) - player.dir;
             while (angleToBot > Math.PI) angleToBot -= Math.PI * 2;
@@ -200,11 +198,11 @@ function shoot() {
             if (Math.abs(angleToBot) < 0.35 / dist) {
                 b.hp -= wep.dmg; b.hitTimer = 6;
                 if (b.hp <= 0) {
-                    bots.splice(i, 1);
+                    bots.delete(b);
                     player.money += 350;
                     showMsg('💀 Zlikwidowano wroga! +$350');
                     updateHUD();
-                    if (bots.length === 0) {
+                    if (bots.size === 0) {
                         player.round++; player.money += 1500;
                         showMsg('🏆 RUNDA WYGRANA! +$1500');
                         setTimeout(nextRound, 1500);
@@ -224,7 +222,7 @@ function showMsg(txt) {
 
 function updateHUD() {
     document.getElementById('round').innerText = player.round;
-    document.getElementById('enemies').innerText = bots.length;
+    document.getElementById('enemies').innerText = bots.size;
     document.getElementById('money').innerText = player.money;
     document.getElementById('hp').innerText = Math.max(0, player.hp);
     document.getElementById('armor').innerText = player.armor;
@@ -232,17 +230,17 @@ function updateHUD() {
     document.getElementById('ammo').innerText = wep.clip + '/' + wep.max;
 }
 
-function castRay(angle) {
-    let sin = Math.sin(angle), cos = Math.cos(angle);
-    let dist = 0, hitType = 0, shade = 1;
+function castRay(angle) 
+const sin = Math.sin(angle), cos = Math.cos(angle);
+let dist = 0, hitType = 0, shade = 1;
 while (dist < 22) {
 dist += 0.04;
-let rx = player.x + cos * dist;
-let ry = player.y + sin * dist;
-let cell = getCell(rx, ry);
+const rx = player.x + cos * dist;
+const ry = player.y + sin * dist;
+const cell = getCell(rx, ry);
 if (cell > 0) {
 hitType = cell;
-let fx = rx - Math.floor(rx);
+const fx = rx - Math.floor(rx);
 shade = (fx < 0.05 || fx > 0.95) ? 0.8 : 1.0;
 break;
 }
@@ -256,23 +254,23 @@ if (recoil > 0) recoil = Math.max(0, recoil - 1.5);
 if (flash > 0) flash--;
 if (hitFlash > 0) hitFlash--;
 if (mouseDown && wep.auto) shoot();
-if (keys['ArrowLeft']) player.dir -= 0.045;
-if (keys['ArrowRight']) player.dir += 0.045;
+if (keys.has('ArrowLeft')) player.dir -= 0.045;
+if (keys.has('ArrowRight')) player.dir += 0.045;
 let mx = 0, my = 0, spd = 0.07;
-if (keys['KeyW'] || keys['ArrowUp'])    { mx += Math.cos(player.dir) * spd; my += Math.sin(player.dir) * spd; }
-if (keys['KeyS'] || keys['ArrowDown'])  { mx -= Math.cos(player.dir) * spd; my -= Math.sin(player.dir) * spd; }
-if (keys['KeyA']) { mx += Math.sin(player.dir) * spd; my -= Math.cos(player.dir) * spd; }
-if (keys['KeyD']) { mx -= Math.sin(player.dir) * spd; my += Math.cos(player.dir) * spd; }
+if (keys.has('KeyW') || keys.has('ArrowUp'))    { mx += Math.cos(player.dir) * spd; my += Math.sin(player.dir) * spd; }
+if (keys.has('KeyS') || keys.has('ArrowDown'))  { mx -= Math.cos(player.dir) * spd; my -= Math.sin(player.dir) * spd; }
+if (keys.has('KeyA')) { mx += Math.sin(player.dir) * spd; my -= Math.cos(player.dir) * spd; }
+if (keys.has('KeyD')) { mx -= Math.sin(player.dir) * spd; my += Math.cos(player.dir) * spd; }
 if (getCell(player.x + mx * 3, player.y) === 0) player.x += mx;
 if (getCell(player.x, player.y + my * 3) === 0) player.y += my;
 bots.forEach(b => {
 if (b.hitTimer > 0) b.hitTimer--;
-let dx = player.x - b.x, dy = player.y - b.y;
-let dist = Math.hypot(dx, dy);
-let angle = Math.atan2(dy, dx);
+const dx = player.x - b.x, dy = player.y - b.y;
+const dist = Math.hypot(dx, dy);
+const angle = Math.atan2(dy, dx);
 if (dist > 3.5 && dist < 14) {
-let nx = b.x + Math.cos(angle) * 0.025;
-let ny = b.y + Math.sin(angle) * 0.025;
+const nx = b.x + Math.cos(angle) * 0.025;
+const ny = b.y + Math.sin(angle) * 0.025;
 if (getCell(nx, ny) === 0) { b.x = nx; b.y = ny; }
 }
 b.cd--;
@@ -294,42 +292,42 @@ document.querySelector('#start h1').innerText = 'ZOSTAŁEŚ ZLIKWIDOWANY';
 });
 }
 function draw() {
-let skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+const skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
 skyGrad.addColorStop(0, '#4a90e2'); skyGrad.addColorStop(1, '#a8d5ff');
 ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H / 2);
-let floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
+const floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
 floorGrad.addColorStop(0, '#8c7355'); floorGrad.addColorStop(1, '#c2a378');
 ctx.fillStyle = floorGrad; ctx.fillRect(0, H / 2, W, H / 2);
 const FOV = Math.PI / 3;
 const rays = 240;
 const stripW = W / rays;
-const zBuffer = [];
+const zBuffer = new Map();
 for (let i = 0; i < rays; i++) {
-let rayAngle = (player.dir - FOV / 2) + (i / rays) * FOV;
-let hit = castRay(rayAngle);
-let correctedDist = hit.dist * Math.cos(rayAngle - player.dir);
-zBuffer.push(correctedDist);
-let wallH = Math.min(H * 2, H / correctedDist);
-let fog = Math.max(0.2, 1 - correctedDist / 20);
-let s = hit.shade * fog;
+const rayAngle = (player.dir - FOV / 2) + (i / rays) * FOV;
+const hit = castRay(rayAngle);
+const correctedDist = hit.dist * Math.cos(rayAngle - player.dir);
+zBuffer.set(i, correctedDist);
+const wallH = Math.min(H * 2, H / correctedDist);
+const fog = Math.max(0.2, 1 - correctedDist / 20);
+const s = hit.shade * fog;
 if (hit.hitType === 1) ctx.fillStyle = rgb(${215*s}, ${190*s}, ${150*s});
 else ctx.fillStyle = rgb(${130*s}, ${85*s}, ${45*s});
 ctx.fillRect(i * stripW, (H - wallH) / 2, stripW + 1, wallH);
 }
-const sortedBots = [...bots].sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+const sortedBots = Array.from(bots).sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
 sortedBots.forEach(b => {
-let dx = b.x - player.x, dy = b.y - player.y;
-let dist = Math.hypot(dx, dy);
+const dx = b.x - player.x, dy = b.y - player.y;
+const dist = Math.hypot(dx, dy);
 let angle = Math.atan2(dy, dx) - player.dir;
 while (angle > Math.PI) angle -= Math.PI * 2;
 while (angle < -Math.PI) angle += Math.PI * 2;
 if (Math.abs(angle) < FOV / 1.5) {
-let screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
-let spriteH = H / dist;
-let spriteW = spriteH * 0.45;
-let rayIdx = Math.floor(screenX / stripW);
-if (rayIdx >= 0 && rayIdx < rays && zBuffer[rayIdx] > dist) {
-let top = (H - spriteH) / 2;
+const screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
+const spriteH = H / dist;
+const spriteW = spriteH * 0.45;
+const rayIdx = Math.floor(screenX / stripW);
+if (rayIdx >= 0 && rayIdx < rays && zBuffer.get(rayIdx) > dist) {
+const top = (H - spriteH) / 2;
 ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#2c3e50';
 ctx.fillRect(screenX - spriteW / 2, top + spriteH * 0.25, spriteW, spriteH * 0.65);
 ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#e0ac69';
@@ -341,8 +339,8 @@ ctx.fillStyle = '#e74c3c'; ctx.fillRect(screenX - 25, top - 12, 50 * (b.hp / 100
 }
 }
 });
-let gx = W * 0.65 + recoil * 0.5;
-let gy = H * 0.68 + recoil;
+const gx = W * 0.65 + recoil * 0.5;
+const gy = H * 0.68 + recoil;
 if (flash > 0) {
 ctx.fillStyle = 'rgba(255, 200, 0, 0.85)';
 ctx.beginPath(); ctx.arc(gx - 10, gy - 10, 45, 0, Math.PI * 2); ctx.fill();
