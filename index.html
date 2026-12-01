@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Counter-Strike 3D v7</title>
+    <title>Counter-Strike 3D v8</title>
     <style>
         body { margin: 0; overflow: hidden; background: #1a252f; font-family: sans-serif; color: #fff; user-select: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -14,7 +14,7 @@
         .row { display: flex; justify-content: space-between; }
         .box { background: rgba(0, 0, 0, 0.75); border: 1px solid #666; padding: 10px 18px; border-radius: 5px; font-weight: bold; font-size: 16px; }
         .money { color: #2ecc71; font-size: 20px; }
-        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; text-align: center; }
+        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; text-align: center; }
         h1 { color: #f39c12; font-size: 36px; margin-bottom: 10px; }
         button { background: #d35400; color: #fff; border: none; padding: 15px 30px; margin: 6px; font-size: 17px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; }
         button:hover { background: #e67e22; }
@@ -48,28 +48,23 @@
     </div>
 
     <div id="start" class="modal">
-        <h1>COUNTER-STRIKE 3D (WERSJA 7.0)</h1>
-        <p id="status-info" style="color:#aaa; margin-bottom:15px;">Ładowanie silnika...</p>
+        <h1>COUNTER-STRIKE 3D (WERSJA 8.0)</h1>
+        <p id="status-info" style="color:#aaa; margin-bottom:15px;">Sprawdzanie silnika...</p>
         <p><b>WASD</b>: Chodzenie | <b>Strzałki Lewo/Prawo lub Myszka</b>: Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
-        <button onclick="document.getElementById('start').style.display='none'; if(window.startGame) window.startGame(); else alert('Błąd ładowania skryptu!');">GRAJ TERAZ</button>
+        <button onclick="startGame()">GRAJ TERAZ</button>
     </div>
 
 <script>
-window.onerror = function(msg, url, line) {
-    const info = document.getElementById('status-info');
-    if (info) {
-        info.style.color = '#ff4444';
-        info.innerText = 'BŁĄD KODU (linia ' + line + '): ' + msg;
-    }
-};
-
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
-window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+window.addEventListener('resize', function() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+});
 
-const MAP_DATA = 
+const MAP_DATA =
     "1111111111111111" +
     "1..............1" +
     "1..22......22..1" +
@@ -87,10 +82,13 @@ const MAP_DATA =
     "1..............1" +
     "1111111111111111";
 
+function isLess(a, b) { return Math.min(a, b) === a && a !== b; }
+function isMore(a, b) { return Math.max(a, b) === a && a !== b; }
+
 function getCell(x, y) {
     const mx = Math.floor(x);
     const my = Math.floor(y);
-    if (my < 0 || my >= 16 || mx < 0 || mx >= 16) return 1;
+    if (isLess(my, 0) || isMore(my, 15) || isLess(mx, 0) || isMore(mx, 15)) return 1;
     const ch = MAP_DATA.charAt(my * 16 + mx);
     if (ch === '1') return 1;
     if (ch === '2') return 2;
@@ -112,33 +110,33 @@ function lockMouse() {
     try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
 }
 
-window.startGame = function() {
+function startGame() {
     document.getElementById('start').style.display = 'none';
     player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
     wep = { ...weapons.glock };
     nextRound();
     playing = true;
-    showMsg('Kliknij ekran, aby celować myszką (lub użyj strzałek Lewo/Prawo)');
+    showMsg('Kliknij ekran, aby obracać kamerą myszką (lub użyj strzałek Lewo/Prawo)');
     lockMouse();
-};
+}
 
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', function(e) {
     keys.add(e.code);
     if (e.code === 'Space' && playing && !shopOpen) shoot();
     if (e.code === 'KeyR' && playing) { wep.clip = wep.max; updateHUD(); }
     if (e.code === 'KeyB' && playing) toggleShop();
 });
-window.addEventListener('keyup', e => keys.delete(e.code));
+window.addEventListener('keyup', function(e) { keys.delete(e.code); });
 
-canvas.addEventListener('mousedown', () => {
+canvas.addEventListener('mousedown', function() {
     if (!playing || shopOpen) return;
-    if (document.pointerLockElement === canvas) {} else { lockMouse(); }
+    if (document.pointerLockElement !== canvas) lockMouse();
     mouseDown = true;
     shoot();
 });
-window.addEventListener('mouseup', () => mouseDown = false);
+window.addEventListener('mouseup', function() { mouseDown = false; });
 
-document.addEventListener('mousemove', e => {
+document.addEventListener('mousemove', function(e) {
     if (document.pointerLockElement === canvas && playing && !shopOpen) {
         player.dir += e.movementX * 0.003;
     }
@@ -149,16 +147,16 @@ function nextRound() {
     wep.clip = wep.max;
     bots.clear();
     const count = 3 + player.round;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; isLess(i, count); i++) {
         let bx = 2.5 + ((i * 3.1) % 11);
         let by = 2.0 + ((i * 1.7) % 4.5);
-        if (getCell(bx, by) > 0) { bx = 8; by = 2.5; }
+        if (isMore(getCell(bx, by), 0)) { bx = 8; by = 2.5; }
         bots.add({ x: bx, y: by, hp: 100, cd: 60 + i * 15, hitTimer: 0 });
     }
     updateHUD();
 }
 
-window.toggleShop = function() {
+function toggleShop() {
     shopOpen = !shopOpen;
     const el = document.getElementById('shop');
     if (shopOpen) {
@@ -169,35 +167,37 @@ window.toggleShop = function() {
         el.classList.add('hidden');
         lockMouse();
     }
-};
+}
 
-window.buy = function(item) {
-    if (item === 'ak47' && player.money >= 2700) { player.money -= 2700; wep = { ...weapons.ak47 }; }
-    else if (item === 'awp' && player.money >= 4750) { player.money -= 4750; wep = { ...weapons.awp }; }
-    else if (item === 'armor' && player.money >= 650) { player.money -= 650; player.armor = 100; }
-    else if (item === 'hp' && player.money >= 400) { player.money -= 400; player.hp = 100; }
+function buy(item) {
+    if (item === 'ak47' && !isLess(player.money, 2700)) { player.money -= 2700; wep = { ...weapons.ak47 }; }
+    else if (item === 'awp' && !isLess(player.money, 4750)) { player.money -= 4750; wep = { ...weapons.awp }; }
+    else if (item === 'armor' && !isLess(player.money, 650)) { player.money -= 650; player.armor = 100; }
+    else if (item === 'hp' && !isLess(player.money, 400)) { player.money -= 400; player.hp = 100; }
     document.getElementById('shop-money').innerText = player.money;
     updateHUD();
-};
+}
 
 function shoot() {
-    if (fireCd > 0 || wep.clip <= 0) return;
+    if (isMore(fireCd, 0) || !isMore(wep.clip, 0)) return;
     wep.clip--; fireCd = wep.rate; recoil = 18; flash = 4;
     updateHUD();
 
     const wallDist = castRay(player.dir).dist;
-    const sorted = Array.from(bots).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
-    
+    const sorted = Array.from(bots).sort(function(a, b) {
+        return Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y);
+    });
+
     for (const b of sorted) {
         const dx = b.x - player.x, dy = b.y - player.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < wallDist) {
+        if (isLess(dist, wallDist)) {
             let angleToBot = Math.atan2(dy, dx) - player.dir;
-            while (angleToBot > Math.PI) angleToBot -= Math.PI * 2;
-            while (angleToBot < -Math.PI) angleToBot += Math.PI * 2;
-            if (Math.abs(angleToBot) < 0.35 / dist) {
+            while (isMore(angleToBot, Math.PI)) angleToBot -= Math.PI * 2;
+            while (isLess(angleToBot, -Math.PI)) angleToBot += Math.PI * 2;
+            if (isLess(Math.abs(angleToBot), 0.35 / dist)) {
                 b.hp -= wep.dmg; b.hitTimer = 6;
-                if (b.hp <= 0) {
+                if (!isMore(b.hp, 0)) {
                     bots.delete(b);
                     player.money += 350;
                     showMsg('💀 Zlikwidowano wroga! +$350');
@@ -217,7 +217,7 @@ function shoot() {
 function showMsg(txt) {
     const el = document.getElementById('msg');
     el.innerText = txt;
-    setTimeout(() => { if (el.innerText === txt) el.innerText = ''; }, 3000);
+    setTimeout(function() { if (el.innerText === txt) el.innerText = ''; }, 3000);
 }
 
 function updateHUD() {
@@ -231,28 +231,28 @@ function updateHUD() {
 }
 
 function castRay(angle) {
-const sin = Math.sin(angle), cos = Math.cos(angle);
+    const sin = Math.sin(angle), cos = Math.cos(angle);
 let dist = 0, hitType = 0, shade = 1;
-while (dist < 22) {
+while (isLess(dist, 22)) {
 dist += 0.04;
 const rx = player.x + cos * dist;
 const ry = player.y + sin * dist;
 const cell = getCell(rx, ry);
-if (cell > 0) {
+if (isMore(cell, 0)) {
 hitType = cell;
 const fx = rx - Math.floor(rx);
-shade = (fx < 0.05 || fx > 0.95) ? 0.8 : 1.0;
+shade = (isLess(fx, 0.05) || isMore(fx, 0.95)) ? 0.8 : 1.0;
 break;
 }
 }
-return { dist, hitType, shade };
+return { dist: dist, hitType: hitType, shade: shade };
 }
 function update() {
 if (!playing || shopOpen) return;
-if (fireCd > 0) fireCd--;
-if (recoil > 0) recoil = Math.max(0, recoil - 1.5);
-if (flash > 0) flash--;
-if (hitFlash > 0) hitFlash--;
+if (isMore(fireCd, 0)) fireCd--;
+if (isMore(recoil, 0)) recoil = Math.max(0, recoil - 1.5);
+if (isMore(flash, 0)) flash--;
+if (isMore(hitFlash, 0)) hitFlash--;
 if (mouseDown && wep.auto) shoot();
 if (keys.has('ArrowLeft')) player.dir -= 0.045;
 if (keys.has('ArrowRight')) player.dir += 0.045;
@@ -263,25 +263,25 @@ if (keys.has('KeyA')) { mx += Math.sin(player.dir) * spd; my -= Math.cos(player.
 if (keys.has('KeyD')) { mx -= Math.sin(player.dir) * spd; my += Math.cos(player.dir) * spd; }
 if (getCell(player.x + mx * 3, player.y) === 0) player.x += mx;
 if (getCell(player.x, player.y + my * 3) === 0) player.y += my;
-bots.forEach(b => {
-if (b.hitTimer > 0) b.hitTimer--;
+bots.forEach(function(b) {
+if (isMore(b.hitTimer, 0)) b.hitTimer--;
 const dx = player.x - b.x, dy = player.y - b.y;
 const dist = Math.hypot(dx, dy);
 const angle = Math.atan2(dy, dx);
-if (dist > 3.5 && dist < 14) {
+if (isMore(dist, 3.5) && isLess(dist, 14)) {
 const nx = b.x + Math.cos(angle) * 0.025;
 const ny = b.y + Math.sin(angle) * 0.025;
 if (getCell(nx, ny) === 0) { b.x = nx; b.y = ny; }
 }
 b.cd--;
-if (b.cd <= 0 && dist < 14) {
+if (!isMore(b.cd, 0) && isLess(dist, 14)) {
 b.cd = 80 + Math.random() * 50;
-if (castRay(angle + Math.PI).dist >= dist - 0.5 && Math.random() < 0.45) {
+if (!isLess(castRay(angle + Math.PI).dist, dist - 0.5) && isLess(Math.random(), 0.45)) {
 let dmg = 14;
-if (player.armor > 0) { player.armor = Math.max(0, player.armor - 10); dmg = 6; }
+if (isMore(player.armor, 0)) { player.armor = Math.max(0, player.armor - 10); dmg = 6; }
 player.hp -= dmg; hitFlash = 8;
 updateHUD();
-if (player.hp <= 0) {
+if (!isMore(player.hp, 0)) {
 playing = false;
 try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
 document.getElementById('start').style.display = 'flex';
@@ -302,7 +302,7 @@ const FOV = Math.PI / 3;
 const rays = 240;
 const stripW = W / rays;
 const zBuffer = new Map();
-for (let i = 0; i < rays; i++) {
+for (let i = 0; isLess(i, rays); i++) {
 const rayAngle = (player.dir - FOV / 2) + (i / rays) * FOV;
 const hit = castRay(rayAngle);
 const correctedDist = hit.dist * Math.cos(rayAngle - player.dir);
@@ -310,27 +310,29 @@ zBuffer.set(i, correctedDist);
 const wallH = Math.min(H * 2, H / correctedDist);
 const fog = Math.max(0.2, 1 - correctedDist / 20);
 const s = hit.shade * fog;
-if (hit.hitType === 1) ctx.fillStyle = rgb(${215*s}, ${190*s}, ${150*s});
-else ctx.fillStyle = rgb(${130*s}, ${85*s}, ${45*s});
+if (hit.hitType === 1) ctx.fillStyle = 'rgb(' + Math.round(215 * s) + ',' + Math.round(190 * s) + ',' + Math.round(150 * s) + ')';
+else ctx.fillStyle = 'rgb(' + Math.round(130 * s) + ',' + Math.round(85 * s) + ',' + Math.round(45 * s) + ')';
 ctx.fillRect(i * stripW, (H - wallH) / 2, stripW + 1, wallH);
 }
-const sortedBots = Array.from(bots).sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
-sortedBots.forEach(b => {
+const sortedBots = Array.from(bots).sort(function(a, b) {
+return Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y);
+});
+sortedBots.forEach(function(b) {
 const dx = b.x - player.x, dy = b.y - player.y;
 const dist = Math.hypot(dx, dy);
 let angle = Math.atan2(dy, dx) - player.dir;
-while (angle > Math.PI) angle -= Math.PI * 2;
-while (angle < -Math.PI) angle += Math.PI * 2;
-if (Math.abs(angle) < FOV / 1.5) {
+while (isMore(angle, Math.PI)) angle -= Math.PI * 2;
+while (isLess(angle, -Math.PI)) angle += Math.PI * 2;
+if (isLess(Math.abs(angle), FOV / 1.5)) {
 const screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
 const spriteH = H / dist;
 const spriteW = spriteH * 0.45;
 const rayIdx = Math.floor(screenX / stripW);
-if (rayIdx >= 0 && rayIdx < rays && zBuffer.get(rayIdx) > dist) {
+if (!isLess(rayIdx, 0) && isLess(rayIdx, rays) && isMore(zBuffer.get(rayIdx), dist)) {
 const top = (H - spriteH) / 2;
-ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#2c3e50';
+ctx.fillStyle = isMore(b.hitTimer, 0) ? '#ff3333' : '#2c3e50';
 ctx.fillRect(screenX - spriteW / 2, top + spriteH * 0.25, spriteW, spriteH * 0.65);
-ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#e0ac69';
+ctx.fillStyle = isMore(b.hitTimer, 0) ? '#ff3333' : '#e0ac69';
 ctx.beginPath();
 ctx.arc(screenX, top + spriteH * 0.16, spriteW * 0.28, 0, Math.PI * 2);
 ctx.fill();
@@ -341,7 +343,7 @@ ctx.fillStyle = '#e74c3c'; ctx.fillRect(screenX - 25, top - 12, 50 * (b.hp / 100
 });
 const gx = W * 0.65 + recoil * 0.5;
 const gy = H * 0.68 + recoil;
-if (flash > 0) {
+if (isMore(flash, 0)) {
 ctx.fillStyle = 'rgba(255, 200, 0, 0.85)';
 ctx.beginPath(); ctx.arc(gx - 10, gy - 10, 45, 0, Math.PI * 2); ctx.fill();
 }
@@ -350,15 +352,17 @@ ctx.beginPath();
 ctx.moveTo(gx, gy); ctx.lineTo(gx + 55, gy - 15);
 ctx.lineTo(gx + 160, H); ctx.lineTo(gx + 60, H);
 ctx.closePath(); ctx.fill();
-if (hitFlash > 0) {
+if (isMore(hitFlash, 0)) {
 ctx.fillStyle = 'rgba(255, 0, 0, 0.35)';
 ctx.fillRect(0, 0, W, H);
 }
 }
 document.getElementById('status-info').style.color = '#2ecc71';
-document.getElementById('status-info').innerText = 'Silnik gotowy! Kliknij przycisk poniżej.';
+document.getElementById('status-info').innerText = 'Silnik 3D aktywny! Kliknij GRAJ TERAZ.';
 function loop() {
 update(); draw();
 requestAnimationFrame(loop);
 }
 loop();
+
+
