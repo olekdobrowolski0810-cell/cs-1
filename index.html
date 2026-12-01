@@ -2,44 +2,351 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Mini CS 3D - Taktyczny FPS</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cloudflare.com"></script>
+    <title>Counter-Strike 3D Offline Engine</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #111; font-family: 'Segoe UI', sans-serif; color: #fff; user-select: none; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; }
+        #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #00ff00; }
+        #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
+        #crosshair::after { top: 0; left: 8px; width: 2px; height: 18px; }
+        #hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
+        .row { display: flex; justify-content: space-between; }
+        .box { background: rgba(0, 0, 0, 0.7); border: 1px solid #555; padding: 10px 18px; border-radius: 5px; font-weight: bold; font-size: 16px; }
+        .money { color: #2ecc71; font-size: 20px; }
+        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; text-align: center; }
+        h1 { color: #f39c12; font-size: 38px; margin-bottom: 10px; }
+        button { background: #d35400; color: #fff; border: none; padding: 14px 28px; margin: 6px; font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; }
+        button:hover { background: #e67e22; }
+        .hidden { display: none !important; }
+    </style>
 </head>
 <body>
+    <canvas id="game"></canvas>
     <div id="crosshair"></div>
-    <div id="damage-flash"></div>
 
     <div id="hud">
-        <div class="hud-top">
-            <div class="box">RUNDA: <span id="round-val">1</span> | WROGOWIE: <span id="enemies-val">5</span></div>
-            <div class="box money">$ <span id="money-val">800</span></div>
+        <div class="row">
+            <div class="box">RUNDA: <span id="round">1</span> | WROGOWIE: <span id="enemies">4</span></div>
+            <div class="box money">$ <span id="money">800</span></div>
         </div>
-        <div id="kill-feed"></div>
-        <div class="hud-bottom">
-            <div class="box">❤️ HP: <span id="hp-val">100</span> &nbsp;|&nbsp; 🛡️ KEVLAR: <span id="armor-val">0</span></div>
-            <div class="box">🔫 <span id="weapon-name">GLOCK-18</span> &nbsp;|&nbsp; AMUNICJA: <span id="ammo-val">20 / 20</span> [R]</div>
+        <div id="msg" style="align-self:center; color:#f39c12; font-weight:bold; font-size:18px;"></div>
+        <div class="row">
+            <div class="box">❤️ HP: <span id="hp">100</span> | 🛡️ KEVLAR: <span id="armor">0</span></div>
+            <div class="box">🔫 <span id="wep">GLOCK-18</span> | AMMO: <span id="ammo">20/20</span> [R]</div>
         </div>
     </div>
 
-    <div id="shop-menu" class="modal hidden">
-        <h2>SKLEP TAKTYCZNY [B]</h2>
-        <p>Twoje środki: $<span id="shop-money">800</span></p>
-        <button onclick="buyItem('ak47')">AK-47 (Obrażenia: 45, Szybkostrzelny) - $2700</button>
-        <button onclick="buyItem('awp')">AWP Snajperka (1 strzał = zabójstwo) - $4750</button>
-        <button onclick="buyItem('armor')">Kamizelka Kuloodporna (+100 Pancerza) - $650</button>
-        <button onclick="buyItem('medkit')">Apteczka (Pełne HP) - $400</button>
-        <button class="close-btn" onclick="toggleShop()">ZAMKNIJ SKLEP [B]</button>
+    <div id="shop" class="modal hidden">
+        <h1>SKLEP [B]</h1>
+        <p>Twoja gotówka: $<span id="shop-money">800</span></p>
+        <button onclick="buy('ak47')">AK-47 (Obrażenia 45, Auto) - $2700</button>
+        <button onclick="buy('awp')">AWP Snajperka (1 strzał) - $4750</button>
+        <button onclick="buy('armor')">Kamizelka (+100) - $650</button>
+        <button onclick="buy('hp')">Apteczka (100 HP) - $400</button>
+        <button style="background:#34495e" onclick="toggleShop()">ZAMKNIJ [B]</button>
     </div>
 
-    <div id="start-screen" class="modal">
-        <h1>COUNTER-WEB 3D</h1>
-        <p><b>WASD</b>: Ruch | <b>Spacja</b>: Skok | <b>Myszka</b>: Celowanie | <b>LPM</b>: Strzał | <b>R</b>: Przeładowanie | <b>B</b>: Sklep</p>
-        <button id="play-btn" onclick="startGame()">DOŁĄCZ DO GRY</button>
+    <div id="start" class="modal">
+        <h1>COUNTER-STRIKE 3D</h1>
+        <p><b>WASD</b>: Chodzenie | <b>Myszka</b> (lub Strzałki Lewo/Prawo): Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
+        <button onclick="startGame()">GRAJ TERAZ</button>
     </div>
 
-    <script src="map.js"></script>
-    <script src="bots.js"></script>
-    <script src="game.js"></script>
-</body>
-</html>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+// Mapa 16x16 (1 = mur pustynny, 2 = drewniana skrzynia, 0 = pusto)
+const MAP = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+let playing = false, shopOpen = false;
+let player = { x: 8, y: 13.5, dir: -Math.PI/2, hp: 100, armor: 0, money: 800, round: 1 };
+const weapons = {
+    glock: { name: 'GLOCK-18', dmg: 30, clip: 20, max: 20, rate: 14, auto: false, color: '#333' },
+    ak47:  { name: 'AK-47',    dmg: 48, clip: 30, max: 30, rate: 7,  auto: true,  color: '#8b4513' },
+    awp:   { name: 'AWP',      dmg: 150, clip: 5, max: 5,  rate: 40, auto: false, color: '#2e5e2e' }
+};
+let wep = { ...weapons.glock }, fireCd = 0, recoil = 0, flash = 0, hitFlash = 0, mouseDown = false;
+let bots = [];
+const keys = {};
+
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space' && playing && !shopOpen) shoot();
+    if (e.code === 'KeyR' && playing) { wep.clip = wep.max; updateHUD(); }
+    if (e.code === 'KeyB' && playing) toggleShop();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+canvas.addEventListener('mousedown', () => {
+    if (!playing || shopOpen) return;
+    if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+    mouseDown = true; shoot();
+});
+window.addEventListener('mouseup', () => mouseDown = false);
+document.addEventListener('mousemove', e => {
+    if (document.pointerLockElement === canvas && playing && !shopOpen) {
+        player.dir += e.movementX * 0.003;
+    }
+});
+
+function startGame() {
+    document.getElementById('start').classList.add('hidden');
+    player = { x: 8, y: 13.5, dir: -Math.PI/2, hp: 100, armor: 0, money: 800, round: 1 };
+    wep = { ...weapons.glock };
+    nextRound();
+    playing = true;
+    canvas.requestPointerLock();
+}
+
+function nextRound() {
+    player.x = 8; player.y = 13.5; player.dir = -Math.PI/2;
+    wep.clip = wep.max;
+    bots = [];
+    let count = 3 + player.round;
+    for (let i = 0; i < count; i++) {
+        let bx, by;
+        do {
+            bx = 1.5 + Math.random() * 13;
+            by = 1.5 + Math.random() * 6;
+        } while (MAP[Math.floor(by)][Math.floor(bx)] !== 0);
+        bots.push({ x: bx, y: by, hp: 100, cd: 60 + Math.random() * 60, hitTimer: 0 });
+    }
+    updateHUD();
+}
+
+function toggleShop() {
+    shopOpen = !shopOpen;
+    const el = document.getElementById('shop');
+    if (shopOpen) {
+        el.classList.remove('hidden');
+        document.getElementById('shop-money').innerText = player.money;
+        document.exitPointerLock();
+    } else {
+        el.classList.add('hidden');
+        canvas.requestPointerLock();
+    }
+}
+
+function buy(item) {
+    if (item === 'ak47' && player.money >= 2700) { player.money -= 2700; wep = { ...weapons.ak47 }; }
+    else if (item === 'awp' && player.money >= 4750) { player.money -= 4750; wep = { ...weapons.awp }; }
+    else if (item === 'armor' && player.money >= 650) { player.money -= 650; player.armor = 100; }
+    else if (item === 'hp' && player.money >= 400) { player.money -= 400; player.hp = 100; }
+    document.getElementById('shop-money').innerText = player.money;
+    updateHUD();
+}
+
+function shoot() {
+    if (fireCd > 0 || wep.clip <= 0) return;
+    wep.clip--; fireCd = wep.rate; recoil = 18; flash = 4;
+    updateHUD();
+
+    // Sprawdź odległość do ściany na środku celownika
+    const wallDist = castRay(player.dir).dist;
+
+    // Sortuj boty od najbliższego i sprawdź trafienie
+    bots.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
+    for (let i = 0; i < bots.length; i++) {
+        let b = bots[i];
+        let dx = b.x - player.x, dy = b.y - player.y;
+        let dist = Math.hypot(dx, dy);
+        if (dist < wallDist) {
+            let angleToBot = Math.atan2(dy, dx) - player.dir;
+            while (angleToBot > Math.PI) angleToBot -= Math.PI * 2;
+            while (angleToBot < -Math.PI) angleToBot += Math.PI * 2;
+            if (Math.abs(angleToBot) < 0.35 / dist) {
+                b.hp -= wep.dmg; b.hitTimer = 6;
+                if (b.hp <= 0) {
+                    bots.splice(i, 1);
+                    player.money += 350;
+                    showMsg('💀 Zlikwidowano wroga! +$350');
+                    updateHUD();
+                    if (bots.length === 0) {
+                        player.round++; player.money += 1500;
+                        showMsg('🏆 RUNDA WYGRANA! +$1500');
+                        setTimeout(nextRound, 1500);
+                    }
+                }
+                break;
+            }
+        }
+    }
+}
+
+function showMsg(txt) {
+    const el = document.getElementById('msg');
+    el.innerText = txt;
+    setTimeout(() => { if (el.innerText === txt) el.innerText = ''; }, 2000);
+}
+
+function updateHUD() {
+    document.getElementById('round').innerText = player.round;
+    document.getElementById('enemies').innerText = bots.length;
+    document.getElementById('money').innerText = player.money;
+    document.getElementById('hp').innerText = Math.max(0, player.hp);
+    document.getElementById('armor').innerText = player.armor;
+    document.getElementById('wep').innerText = wep.name;
+    document.getElementById('ammo').innerText = wep.clip + '/' + wep.max;
+}
+
+// Silnik Raycasting (rzucanie promieni 3D)
+function castRay(angle) {
+    let sin = Math.sin(angle), cos = Math.cos(angle);
+    let dist = 0, hitType = 0, shade = 1;
+    while (dist < 22) {
+        dist += 0.04;
+        let rx = player.x + cos * dist;
+        let ry = player.y + sin * dist;
+        let mx = Math.floor(rx), my = Math.floor(ry);
+        if (MAP[my] && MAP[my][mx] > 0) {
+            hitType = MAP[my][mx];
+            let fx = rx - mx, fy = ry - my;
+            shade = (fx < 0.05 || fx > 0.95) ? 0.8 : 1.0;
+            break;
+        }
+    }
+    return { dist, hitType, shade };
+}
+
+function update() {
+    if (!playing || shopOpen) return;
+Używaj kodu z rozwagą.
+if (fireCd > 0) fireCd--;
+if (recoil > 0) recoil = Math.max(0, recoil - 1.5);
+if (flash > 0) flash--;
+if (hitFlash > 0) hitFlash--;
+if (mouseDown && wep.auto) shoot();
+if (keys['ArrowLeft']) player.dir -= 0.045;
+if (keys['ArrowRight']) player.dir += 0.045;
+let mx = 0, my = 0, spd = 0.07;
+if (keys['KeyW'] || keys['ArrowUp'])    { mx += Math.cos(player.dir) * spd; my += Math.sin(player.dir) * spd; }
+if (keys['KeyS'] || keys['ArrowDown'])  { mx -= Math.cos(player.dir) * spd; my -= Math.sin(player.dir) * spd; }
+if (keys['KeyA']) { mx += Math.sin(player.dir) * spd; my -= Math.cos(player.dir) * spd; }
+if (keys['KeyD']) { mx -= Math.sin(player.dir) * spd; my += Math.cos(player.dir) * spd; }
+if (MAP[Math.floor(player.y)][Math.floor(player.x + mx * 3)] === 0) player.x += mx;
+if (MAP[Math.floor(player.y + my * 3)][Math.floor(player.x)] === 0) player.y += my;
+// AI Botów
+bots.forEach(b => {
+if (b.hitTimer > 0) b.hitTimer--;
+let dx = player.x - b.x, dy = player.y - b.y;
+let dist = Math.hypot(dx, dy);
+let angle = Math.atan2(dy, dx);
+if (dist > 3.5 && dist < 14) {
+let nx = b.x + Math.cos(angle) * 0.025;
+let ny = b.y + Math.sin(angle) * 0.025;
+if (MAP[Math.floor(ny)][Math.floor(nx)] === 0) { b.x = nx; b.y = ny; }
+}
+b.cd--;
+if (b.cd <= 0 && dist < 14) {
+b.cd = 80 + Math.random() * 50;
+if (castRay(angle + Math.PI).dist >= dist - 0.5 && Math.random() < 0.45) {
+let dmg = 14;
+if (player.armor > 0) { player.armor = Math.max(0, player.armor - 10); dmg = 6; }
+player.hp -= dmg; hitFlash = 8;
+updateHUD();
+if (player.hp <= 0) {
+playing = false; document.exitPointerLock();
+document.getElementById('start').classList.remove('hidden');
+document.querySelector('#start h1').innerText = 'ZOSTAŁEŚ ZLIKWIDOWANY';
+}
+}
+}
+});
+}
+function draw() {
+// Niebo i pustynna ziemia
+let skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+skyGrad.addColorStop(0, '#4a90e2'); skyGrad.addColorStop(1, '#a8d5ff');
+ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H / 2);
+let floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
+floorGrad.addColorStop(0, '#8c7355'); floorGrad.addColorStop(1, '#c2a378');
+ctx.fillStyle = floorGrad; ctx.fillRect(0, H / 2, W, H / 2);
+const FOV = Math.PI / 3;
+const rays = 240;
+const stripW = W / rays;
+const zBuffer = [];
+// Rysowanie ścian 3D
+for (let i = 0; i < rays; i++) {
+let rayAngle = (player.dir - FOV / 2) + (i / rays) * FOV;
+let hit = castRay(rayAngle);
+let correctedDist = hit.dist * Math.cos(rayAngle - player.dir);
+zBuffer[i] = correctedDist;
+let wallH = Math.min(H * 2, H / correctedDist);
+let fog = Math.max(0.2, 1 - correctedDist / 20);
+let s = hit.shade * fog;
+if (hit.hitType === 1) ctx.fillStyle = rgb(${215*s}, ${190*s}, ${150*s}); // Mur piaskowy
+else ctx.fillStyle = rgb(${130*s}, ${85*s}, ${45*s}); // Drewniana skrzynia
+ctx.fillRect(i * stripW, (H - wallH) / 2, stripW + 1, wallH);
+}
+// Rysowanie przeciwników 3D (Sprite'y z sortowaniem głębi)
+const sortedBots = [...bots].sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+sortedBots.forEach(b => {
+let dx = b.x - player.x, dy = b.y - player.y;
+let dist = Math.hypot(dx, dy);
+let angle = Math.atan2(dy, dx) - player.dir;
+while (angle > Math.PI) angle -= Math.PI * 2;
+while (angle < -Math.PI) angle += Math.PI * 2;
+if (Math.abs(angle) < FOV / 1.5) {
+let screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
+let spriteH = H / dist;
+let spriteW = spriteH * 0.45;
+let rayIdx = Math.floor(screenX / stripW);
+if (rayIdx >= 0 && rayIdx < rays && zBuffer[rayIdx] > dist) {
+let top = (H - spriteH) / 2;
+// Tułów antyterrorysty/terrorysty
+ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#2c3e50';
+ctx.fillRect(screenX - spriteW / 2, top + spriteH * 0.25, spriteW, spriteH * 0.65);
+// Głowa
+ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#e0ac69';
+ctx.beginPath();
+ctx.arc(screenX, top + spriteH * 0.16, spriteW * 0.28, 0, Math.PI * 2);
+ctx.fill();
+// Pasek HP nad wrogiem
+ctx.fillStyle = '#000'; ctx.fillRect(screenX - 25, top - 12, 50, 6);
+ctx.fillStyle = '#e74c3c'; ctx.fillRect(screenX - 25, top - 12, 50 * (b.hp / 100), 6);
+}
+}
+});
+// Broń gracza w prawym dolnym rogu
+let gx = W * 0.65 + recoil * 0.5;
+let gy = H * 0.68 + recoil;
+if (flash > 0) {
+ctx.fillStyle = 'rgba(255, 200, 0, 0.85)';
+ctx.beginPath(); ctx.arc(gx - 10, gy - 10, 45, 0, Math.PI * 2); ctx.fill();
+}
+ctx.fillStyle = wep.color;
+ctx.beginPath();
+ctx.moveTo(gx, gy); ctx.lineTo(gx + 55, gy - 15);
+ctx.lineTo(gx + 160, H); ctx.lineTo(gx + 60, H);
+ctx.closePath(); ctx.fill();
+// Błysk przy otrzymaniu obrażeń
+if (hitFlash > 0) {
+ctx.fillStyle = 'rgba(255, 0, 0, 0.35)';
+ctx.fillRect(0, 0, W, H);
+}
+}
+function loop() {
+update(); draw();
+requestAnimationFrame(loop);
+}
+loop();
