@@ -25,14 +25,12 @@ function initMap() {
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // Światło słoneczne (pustynia)
     scene.add(new THREE.HemisphereLight(0xfff5e4, 0x8d6e63, 0.75));
     const sun = new THREE.DirectionalLight(0xfff0d4, 0.9);
     sun.position.set(40, 70, 30); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     scene.add(sun);
 
-    // Piaskowa ziemia
     const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(100, 100),
         new THREE.MeshStandardMaterial({ map: createSandTexture(), roughness: 0.9 })
@@ -51,19 +49,16 @@ function initMap() {
         obstacles.push({ mesh, minX: x - w/2 - 0.6, maxX: x + w/2 + 0.6, minZ: z - d/2 - 0.6, maxZ: z + d/2 + 0.6 });
     }
 
-    // Mury graniczne areny
     addBox(0, 4, -50, 100, 8, 2); addBox(0, 4, 50, 100, 8, 2);
     addBox(-50, 4, 0, 2, 8, 100); addBox(50, 4, 0, 2, 8, 100);
 
-    // Budynki i osłony na mapie (układ w stylu Bombsite)
     addBox(-18, 3, -15, 12, 6, 4);
     addBox(18, 3, -15, 12, 6, 4);
     addBox(0, 3, 12, 14, 6, 4);
     addBox(-22, 3, 18, 4, 6, 14);
     addBox(22, 3, 18, 4, 6, 14);
 
-    // Drewniane skrzynie do chowania się
-    const crateCoords = [[-8, -5], [8, -5], [0, -25], [-12, 5], [12, 5], [-28, -28], [28, -28], [0, 28]];
+    const crateCoords = [[-8, -5], [8, -5], [0, -25], [-12, 5], [12, 5], [-28, -28], [28, -28], [0, 25]];
     crateCoords.forEach(([cx, cz]) => {
         addBox(cx, 1.25, cz, 2.5, 2.5, 2.5, true);
         if (Math.random() > 0.4) addBox(cx + 1.5, 1.25, cz + 1.2, 2.2, 2.5, 2.2, true);
