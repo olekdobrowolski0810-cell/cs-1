@@ -14,9 +14,9 @@
         .row { display: flex; justify-content: space-between; }
         .box { background: rgba(0, 0, 0, 0.75); border: 1px solid #666; padding: 10px 18px; border-radius: 5px; font-weight: bold; font-size: 16px; }
         .money { color: #2ecc71; font-size: 20px; }
-        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; text-align: center; }
+        .modal { position: absolute; inset: 0; background: rgba(10, 12, 18, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; }
         h1 { color: #f39c12; font-size: 38px; margin-bottom: 10px; }
-        button { background: #d35400; color: #fff; border: none; padding: 14px 28px; margin: 6px; font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; }
+        button { background: #d35400; color: #fff; border: none; padding: 14px 28px; margin: 6px; font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; min-width: 300px; pointer-events: auto; }
         button:hover { background: #e67e22; }
         .hidden { display: none !important; }
     </style>
@@ -40,31 +40,26 @@
     <div id="shop" class="modal hidden">
         <h1>SKLEP [B]</h1>
         <p>Twoja gotówka: $<span id="shop-money">800</span></p>
-        <button onclick="buy('ak47')">AK-47 (Obrażenia 48, Auto) - $2700</button>
-        <button onclick="buy('awp')">AWP Snajperka (1 strzał) - $4750</button>
-        <button onclick="buy('armor')">Kamizelka (+100) - $650</button>
-        <button onclick="buy('hp')">Apteczka (100 HP) - $400</button>
-        <button style="background:#34495e" onclick="toggleShop()">ZAMKNIJ [B]</button>
+        <button id="buy-ak">AK-47 (Obrażenia 48, Auto) - $2700</button>
+        <button id="buy-awp">AWP Snajperka (1 strzał) - $4750</button>
+        <button id="buy-armor">Kamizelka (+100) - $650</button>
+        <button id="buy-hp">Apteczka (100 HP) - $400</button>
+        <button id="close-shop" style="background:#34495e">ZAMKNIJ [B]</button>
     </div>
 
     <div id="start" class="modal">
         <h1>COUNTER-STRIKE 3D</h1>
         <p><b>WASD</b>: Chodzenie | <b>Myszka</b> (lub Strzałki Lewo/Prawo): Obrót | <b>LPM / Spacja</b>: Strzał | <b>R</b>: Przeładuj | <b>B</b>: Sklep</p>
-        <button onclick="startGame()">GRAJ TERAZ</button>
+        <button id="btn-start">GRAJ TERAZ</button>
     </div>
 
 <script>
-window.onerror = function(msg, url, line) {
-    document.body.innerHTML = '<div style="color:red;padding:30px;font-size:20px;background:#000">BŁĄD: ' + msg + ' (linia ' + line + ')</div>';
-};
-
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
 window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
 
-// Mapa 16x16 zapisana bezpiecznie jako tekst (1 = mur, 2 = skrzynia, . = pusto)
 const MAP_STR = [
     "1111111111111111",
     "1..............1",
@@ -88,7 +83,7 @@ function getCell(x, y) {
     let mx = Math.floor(x);
     let my = Math.floor(y);
     if (my < 0 || my >= 16 || mx < 0 || mx >= 16) return 1;
-    let ch = MAP_STR.at(my).charAt(mx);
+    let ch = MAP_STR[my][mx];
     if (ch === '1') return 1;
     if (ch === '2') return 2;
     return 0;
@@ -105,6 +100,28 @@ let wep = { ...weapons.glock }, fireCd = 0, recoil = 0, flash = 0, hitFlash = 0,
 let bots = [];
 const keys = {};
 
+function lockMouse() {
+    try {
+        if (canvas.requestPointerLock) canvas.requestPointerLock();
+    } catch (e) {}
+}
+
+document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('start').classList.add('hidden');
+    player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
+    wep = { ...weapons.glock };
+    nextRound();
+    playing = true;
+    showMsg('Kliknij na ekran, aby obracać kamerą myszką (lub użyj strzałek Lewo/Prawo)');
+    lockMouse();
+});
+
+document.getElementById('buy-ak').addEventListener('click', () => buy('ak47'));
+document.getElementById('buy-awp').addEventListener('click', () => buy('awp'));
+document.getElementById('buy-armor').addEventListener('click', () => buy('armor'));
+document.getElementById('buy-hp').addEventListener('click', () => buy('hp'));
+document.getElementById('close-shop').addEventListener('click', toggleShop);
+
 window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (e.code === 'Space' && playing && !shopOpen) shoot();
@@ -112,26 +129,20 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyB' && playing) toggleShop();
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
+
 canvas.addEventListener('mousedown', () => {
     if (!playing || shopOpen) return;
-    if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
-    mouseDown = true; shoot();
+    if (document.pointerLockElement !== canvas) lockMouse();
+    mouseDown = true;
+    shoot();
 });
 window.addEventListener('mouseup', () => mouseDown = false);
+
 document.addEventListener('mousemove', e => {
     if (document.pointerLockElement === canvas && playing && !shopOpen) {
         player.dir += e.movementX * 0.003;
     }
 });
-
-function startGame() {
-    document.getElementById('start').classList.add('hidden');
-    player = { x: 8, y: 13.5, dir: -Math.PI / 2, hp: 100, armor: 0, money: 800, round: 1 };
-    wep = { ...weapons.glock };
-    nextRound();
-    playing = true;
-    if (canvas.requestPointerLock) canvas.requestPointerLock();
-}
 
 function nextRound() {
     player.x = 8; player.y = 13.5; player.dir = -Math.PI / 2;
@@ -155,10 +166,10 @@ function toggleShop() {
     if (shopOpen) {
         el.classList.remove('hidden');
         document.getElementById('shop-money').innerText = player.money;
-        if (document.exitPointerLock) document.exitPointerLock();
+        try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
     } else {
         el.classList.add('hidden');
-        if (canvas.requestPointerLock) canvas.requestPointerLock();
+        lockMouse();
     }
 }
 
@@ -179,7 +190,7 @@ function shoot() {
     const wallDist = castRay(player.dir).dist;
     bots.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
     for (let i = 0; i < bots.length; i++) {
-        let b = bots.at(i);
+        let b = bots[i];
         let dx = b.x - player.x, dy = b.y - player.y;
         let dist = Math.hypot(dx, dy);
         if (dist < wallDist) {
@@ -208,7 +219,7 @@ function shoot() {
 function showMsg(txt) {
     const el = document.getElementById('msg');
     el.innerText = txt;
-    setTimeout(() => { if (el.innerText === txt) el.innerText = ''; }, 2000);
+    setTimeout(() => { if (el.innerText === txt) el.innerText = ''; }, 3000);
 }
 
 function updateHUD() {
@@ -224,15 +235,14 @@ function updateHUD() {
 function castRay(angle) {
     let sin = Math.sin(angle), cos = Math.cos(angle);
     let dist = 0, hitType = 0, shade = 1;
-    while (dist < 22) {
-        dist += 0.04;
-        let rx = player.x + cos * dist;
-        let ry = player.y + sin * dist;
-        let cell = getCell(rx, ry);
-        if (cell > 0) {
-            hitType = cell;
-            let fx = rx - Math.floor(rx);
-Używaj kodu z rozwagą.
+while (dist < 22) {
+dist += 0.04;
+let rx = player.x + cos * dist;
+let ry = player.y + sin * dist;
+let cell = getCell(rx, ry);
+if (cell > 0) {
+hitType = cell;
+let fx = rx - Math.floor(rx);
 shade = (fx < 0.05 || fx > 0.95) ? 0.8 : 1.0;
 break;
 }
@@ -275,7 +285,7 @@ player.hp -= dmg; hitFlash = 8;
 updateHUD();
 if (player.hp <= 0) {
 playing = false;
-if (document.exitPointerLock) document.exitPointerLock();
+try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
 document.getElementById('start').classList.remove('hidden');
 document.querySelector('#start h1').innerText = 'ZOSTAŁEŚ ZLIKWIDOWANY';
 }
@@ -318,7 +328,7 @@ let screenX = (0.5 * (angle / (FOV / 2)) + 0.5) * W;
 let spriteH = H / dist;
 let spriteW = spriteH * 0.45;
 let rayIdx = Math.floor(screenX / stripW);
-if (rayIdx >= 0 && rayIdx < rays && zBuffer.at(rayIdx) > dist) {
+if (rayIdx >= 0 && rayIdx < rays && zBuffer[rayIdx] > dist) {
 let top = (H - spriteH) / 2;
 ctx.fillStyle = b.hitTimer > 0 ? '#ff3333' : '#2c3e50';
 ctx.fillRect(screenX - spriteW / 2, top + spriteH * 0.25, spriteW, spriteH * 0.65);
